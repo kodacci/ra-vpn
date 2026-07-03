@@ -1,5 +1,7 @@
 package pro.ra_tech.ra_vpn.server.base;
 
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.netty.channel.Channel;
 import io.netty.channel.IoEventLoopGroup;
 import io.netty.channel.MultiThreadIoEventLoopGroup;
@@ -69,6 +71,18 @@ public abstract class BaseServer implements Server {
     protected abstract Channel findChannel(IpHeader header);
     protected abstract ServerType getType();
 
+    protected MeterRegistry buildMeterRegistry() {
+        val registry = new SimpleMeterRegistry();
+        val type = getType().toString().toLowerCase();
+
+        registry.config().commonTags(
+                "app", "ra-vpn-server",
+                "proto", type
+        );
+
+        return registry;
+    }
+
     @Override
     public void start() {
         val factory = new AutoScalingEventExecutorChooserFactory(
@@ -99,7 +113,8 @@ public abstract class BaseServer implements Server {
                     clientManager,
                     this::buildEncryptor,
                     serverVirtualIp,
-                    subnet.getInfo()
+                    subnet.getInfo(),
+                    buildMeterRegistry()
             );
 
             log.info("Setting server virtual ip to {}", serverVirtualIp);

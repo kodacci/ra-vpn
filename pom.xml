@@ -37,6 +37,7 @@
         <jspecify.version>1.0.0</jspecify.version>
         <commons.net.version>3.13.0</commons.net.version>
         <jna.wintun.version>1.0.0</jna.wintun.version>
+        <micrometer.version>1.17.0</micrometer.version>
 
         <!--    Maven    -->
         <maven.compiler.plugin.version>3.15.0</maven.compiler.plugin.version>
@@ -112,6 +113,13 @@
                 <groupId>commons-net</groupId>
                 <artifactId>commons-net</artifactId>
                 <version>${commons.net.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.micrometer</groupId>
+                <artifactId>micrometer-bom</artifactId>
+                <version>${micrometer.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
             </dependency>
 
             <!--      TEST      -->

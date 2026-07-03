@@ -1,5 +1,6 @@
 package pro.ra_tech.ra_vpn.server.udp;
 
+import io.micrometer.core.instrument.Counter;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.SimpleChannelInboundHandler;
 import io.netty.channel.socket.DatagramPacket;
@@ -17,17 +18,25 @@ import static pro.ra_tech.ra_vpn.common.Constants.MAX_PACKET_SIZE;
 public class UdpInChannelHandler extends SimpleChannelInboundHandler<DatagramPacket> {
     private final PacketEncryptor encryptor;
     private final VpnPacketHandler handler;
+    private final Counter rxBytesCounter;
+    private final Counter overflowPacketsCounter;
+    private final Counter inboundProcessingErrorCounter;
 
     public UdpInChannelHandler(ServerContext ctx) {
         encryptor = ctx.encryptorSupplier().get();
         handler = new VpnPacketHandler(ctx);
+        rxBytesCounter = ctx.meterRegistry().counter("rx.bytes");
+        overflowPacketsCounter = ctx.meterRegistry().counter("overflow.packets");
+        inboundProcessingErrorCounter = ctx.meterRegistry().counter("inbound.errors");
     }
 
     @Override
     public void channelRead0(ChannelHandlerContext ctx, DatagramPacket msg) {
         val size = msg.content().readableBytes();
+        rxBytesCounter.increment(size);
 
         if (size > MAX_PACKET_SIZE) {
+            overflowPacketsCounter.increment();
             log.warn(
                     "Received UDP packet from {} with too large size: {}",
                     msg.sender(),
@@ -58,6 +67,7 @@ public class UdpInChannelHandler extends SimpleChannelInboundHandler<DatagramPac
 
     @Override
     public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) {
+        inboundProcessingErrorCounter.increment();
         log.error("Exception caught while handling inbound packets: ", cause);
         ctx.flush();
     }
