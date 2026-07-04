@@ -38,6 +38,7 @@
         <commons.net.version>3.13.0</commons.net.version>
         <jna.wintun.version>1.0.0</jna.wintun.version>
         <micrometer.version>1.17.0</micrometer.version>
+        <reactor.netty.version>1.3.6</reactor.netty.version>
 
         <!--    Maven    -->
         <maven.compiler.plugin.version>3.15.0</maven.compiler.plugin.version>
@@ -120,6 +121,11 @@
                 <version>${micrometer.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>io.projectreactor.netty</groupId>
+                <artifactId>reactor-netty-http</artifactId>
+                <version>${reactor.netty.version}</version>
             </dependency>
 
             <!--      TEST      -->

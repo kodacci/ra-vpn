@@ -22,7 +22,10 @@ public class TcpServer extends BaseServer {
             int tunNumber,
             String sidr,
             EncryptorType encryptorType,
-            @Nullable String encryptionKeyPath
+            @Nullable String encryptionKeyPath,
+            boolean enableMetrics,
+            String prometheusHost,
+            int prometheusPort
     ) {
         super(
                 host,
@@ -30,7 +33,10 @@ public class TcpServer extends BaseServer {
                 tunNumber,
                 sidr,
                 encryptorType,
-                encryptionKeyPath
+                encryptionKeyPath,
+                enableMetrics,
+                prometheusHost,
+                prometheusPort
         );
     }
 

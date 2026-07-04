@@ -1,5 +1,6 @@
 package pro.ra_tech.ra_vpn.server.tcp;
 
+import io.micrometer.core.instrument.Counter;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
 import io.netty.util.ReferenceCountUtil;
@@ -13,12 +14,16 @@ import pro.ra_tech.ra_vpn.server.event.SendDataTransferEvent;
 
 import java.net.InetSocketAddress;
 
+import static pro.ra_tech.ra_vpn.server.base.ServerConstants.INBOUND_PROCESSING_ERRORS_COUNTER_NAME;
+
 @Slf4j
 public class TcpVpnPacketHandler extends ChannelInboundHandlerAdapter {
     private final VpnPacketHandler handler;
+    private final Counter inboundProcessingErrorsCounter;
 
     public TcpVpnPacketHandler(ServerContext ctx) {
         handler = new VpnPacketHandler(ctx);
+        inboundProcessingErrorsCounter = ctx.meterRegistry().counter(INBOUND_PROCESSING_ERRORS_COUNTER_NAME);
     }
 
     private void handleInternalTraffic(VpnPacket data, Client client) {
@@ -44,5 +49,12 @@ public class TcpVpnPacketHandler extends ChannelInboundHandlerAdapter {
         } finally {
             ReferenceCountUtil.release(msg);
         }
+    }
+
+    @Override
+    public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) throws Exception {
+        inboundProcessingErrorsCounter.increment();
+        log.error("Error handling VPN TCP packets");
+        super.exceptionCaught(ctx, cause);
     }
 }

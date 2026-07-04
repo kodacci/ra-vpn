@@ -1,6 +1,7 @@
 package pro.ra_tech.ra_vpn.server.udp;
 
 import io.micrometer.core.instrument.Counter;
+import io.netty.buffer.ByteBuf;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.SimpleChannelInboundHandler;
 import io.netty.channel.socket.DatagramPacket;
@@ -8,10 +9,15 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import lombok.val;
 import pro.ra_tech.ra_vpn.common.crypto.PacketEncryptor;
+import pro.ra_tech.ra_vpn.common.proto.VpnPacket;
 import pro.ra_tech.ra_vpn.server.base.ServerContext;
 import pro.ra_tech.ra_vpn.server.base.VpnPacketHandler;
 
+import java.util.function.Function;
+
 import static pro.ra_tech.ra_vpn.common.Constants.MAX_PACKET_SIZE;
+import static pro.ra_tech.ra_vpn.server.base.ServerConstants.INBOUND_PROCESSING_ERRORS_COUNTER_NAME;
+import static pro.ra_tech.ra_vpn.server.base.ServerConstants.TX_BYTES_COUNTER_NAME;
 
 @Slf4j
 @RequiredArgsConstructor
@@ -19,6 +25,7 @@ public class UdpInChannelHandler extends SimpleChannelInboundHandler<DatagramPac
     private final PacketEncryptor encryptor;
     private final VpnPacketHandler handler;
     private final Counter rxBytesCounter;
+    private final Counter txBytesCounter;
     private final Counter overflowPacketsCounter;
     private final Counter inboundProcessingErrorCounter;
 
@@ -26,8 +33,16 @@ public class UdpInChannelHandler extends SimpleChannelInboundHandler<DatagramPac
         encryptor = ctx.encryptorSupplier().get();
         handler = new VpnPacketHandler(ctx);
         rxBytesCounter = ctx.meterRegistry().counter("rx.bytes");
+        txBytesCounter = ctx.meterRegistry().counter(TX_BYTES_COUNTER_NAME);
         overflowPacketsCounter = ctx.meterRegistry().counter("overflow.packets");
-        inboundProcessingErrorCounter = ctx.meterRegistry().counter("inbound.errors");
+        inboundProcessingErrorCounter = ctx.meterRegistry().counter(INBOUND_PROCESSING_ERRORS_COUNTER_NAME);
+    }
+
+    private void sendPacket(VpnPacket packet, Function<ByteBuf, DatagramPacket> datagramMapper, ChannelHandlerContext ctx) {
+        val data = encryptor.encrypt(packet);
+        val txBytes = data.readableBytes();
+        ctx.writeAndFlush(datagramMapper.apply(data));
+        txBytesCounter.increment(txBytes);
     }
 
     @Override
@@ -52,8 +67,12 @@ public class UdpInChannelHandler extends SimpleChannelInboundHandler<DatagramPac
                     packet,
                     msg.sender(),
                     ctx.channel(),
-                    res -> ctx.writeAndFlush(new DatagramPacket(encryptor.encrypt(res), msg.sender())),
-                    (data, client) -> ctx.writeAndFlush(new DatagramPacket(encryptor.encrypt(data), client.realAddress()))
+                    res -> sendPacket(res, buf -> new DatagramPacket(buf, msg.sender()), ctx),
+                    (data, client) -> sendPacket(
+                            data,
+                            buf -> new DatagramPacket(buf, client.realAddress()),
+                            ctx
+                    )
             );
         } catch (Exception ex) {
             log.error("Error handling packet from client:", ex);
