@@ -23,7 +23,7 @@ public class TcpServerChannelInitializer extends ChannelInitializer<SocketChanne
                 new DelimiterBasedFrameDecoder(MAX_PACKET_SIZE, true, Unpooled.wrappedBuffer(SIGNATURE)),
                 new VpnPacketDecoder(ctx.encryptorSupplier().get()),
                 new TcpVpnPacketHandler(ctx),
-                new TcpServerEventHandler()
+                new TcpServerEventHandler(ctx)
         );
     }
 }

@@ -1,5 +1,6 @@
 package pro.ra_tech.ra_vpn.server.base;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import org.apache.commons.net.util.SubnetUtils;
 import pro.ra_tech.ra_vpn.common.crypto.PacketEncryptor;
 import pro.ra_tech.ra_vpn.common.tun.VpnTunDevice;
@@ -13,6 +14,7 @@ public record ServerContext(
         ClientManager clientManager,
         Supplier<PacketEncryptor> encryptorSupplier,
         InetAddress serverVirtualIp,
-        SubnetUtils.SubnetInfo subnetInfo
+        SubnetUtils.SubnetInfo subnetInfo,
+        MeterRegistry meterRegistry
 ) {
 }

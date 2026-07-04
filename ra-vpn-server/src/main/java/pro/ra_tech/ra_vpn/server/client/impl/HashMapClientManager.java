@@ -1,5 +1,7 @@
 package pro.ra_tech.ra_vpn.server.client.impl;
 
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Tags;
 import io.netty.channel.Channel;
 import lombok.extern.slf4j.Slf4j;
 import lombok.val;
@@ -26,8 +28,9 @@ public class HashMapClientManager implements ClientManager {
 
     private SubnetUtils subnet;
 
-    public HashMapClientManager(SubnetUtils subnetStart) {
+    public HashMapClientManager(SubnetUtils subnetStart, MeterRegistry registry) {
         subnet = subnetStart;
+        registry.gauge("clients_count", Tags.empty(), virtualMap, Map::size);
     }
 
     private InetAddress getNextClientAddress() {

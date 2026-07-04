@@ -41,6 +41,12 @@ public class Application implements Callable<Integer> {
     boolean tcp;
     @Option(names = {"-l", "--log-level"}, description = "log level, one of: TRACE, DEBUG, INFO, WARN, ERROR", defaultValue = "INFO", converter = LogLevelConverter.class)
     Level logLevel;
+    @Option(names = {"-m", "--metrics-enabled"}, description = "prometheus metrics exporting enabled")
+    boolean enableMetrics;
+    @Option(names = "--metrics-host", description = "prometheus endpoint host", defaultValue = "localhost")
+    String prometheusHost;
+    @Option(names = {"--metrics-port"}, description = "prometheus endpoint port", defaultValue = "8081")
+    int prometheusPort;
 
     @Override
     public Integer call() {
@@ -60,7 +66,10 @@ public class Application implements Callable<Integer> {
                     tunNumber,
                     cidr,
                     encryptorType,
-                    encryptorKeyFilePath
+                    encryptorKeyFilePath,
+                    enableMetrics,
+                    prometheusHost,
+                    prometheusPort
             ).start();
 
             return 0;
@@ -72,7 +81,10 @@ public class Application implements Callable<Integer> {
                 tunNumber,
                 cidr,
                 encryptorType,
-                encryptorKeyFilePath
+                encryptorKeyFilePath,
+                enableMetrics,
+                prometheusHost,
+                prometheusPort
         );
 
         server.start();

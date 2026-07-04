@@ -1,5 +1,6 @@
 package pro.ra_tech.ra_vpn.server.base;
 
+import io.micrometer.core.instrument.Counter;
 import io.netty.buffer.Unpooled;
 import io.netty.channel.Channel;
 import lombok.RequiredArgsConstructor;
@@ -18,10 +19,29 @@ import java.time.Instant;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
+import static pro.ra_tech.ra_vpn.server.base.ServerConstants.RX_PACKETS_COUNTER_NAME;
+import static pro.ra_tech.ra_vpn.server.base.ServerConstants.TX_PACKETS_COUNTER_NAME;
+
 @Slf4j
 @RequiredArgsConstructor
 public class VpnPacketHandler {
     private final ServerContext serverContext;
+    private final Counter rxPacketCounter;
+    private final Counter txPacketCounter;
+    private final Counter internalPacketsCounter;
+
+    public VpnPacketHandler(ServerContext serverContext) {
+        this.serverContext = serverContext;
+        rxPacketCounter = serverContext.meterRegistry().counter(
+                RX_PACKETS_COUNTER_NAME
+        );
+        txPacketCounter = serverContext.meterRegistry().counter(
+                TX_PACKETS_COUNTER_NAME
+        );
+        internalPacketsCounter = serverContext.meterRegistry().counter(
+                "internal.packets"
+        );
+    }
 
     private void onClientConnect(
             Consumer<VpnPacket> responseConsumer,
@@ -47,6 +67,7 @@ public class VpnPacketHandler {
                         client.virtualIp()
                 )
         ));
+        txPacketCounter.increment();
     }
 
     private void onClientKeepAliveAck(KeepAliveAckPacket packet) {
@@ -68,6 +89,7 @@ public class VpnPacketHandler {
                 val client = serverContext.clientManager().getClient(dstAddr);
                 if (client != null) {
                     internalPacketConsumer.accept(packet, client);
+                    internalPacketsCounter.increment();
                     return;
                 }
             }
@@ -97,6 +119,8 @@ public class VpnPacketHandler {
             Consumer<VpnPacket> responseHandler,
             BiConsumer<VpnPacket, Client> internalPacketHandler
     ) {
+        rxPacketCounter.increment();
+
         val clientHost = sender.getHostString();
         val clientPort = sender.getPort();
 

@@ -1,5 +1,7 @@
 package pro.ra_tech.ra_vpn.server.base;
 
+import io.micrometer.prometheusmetrics.PrometheusConfig;
+import io.micrometer.prometheusmetrics.PrometheusMeterRegistry;
 import io.netty.channel.Channel;
 import io.netty.channel.IoEventLoopGroup;
 import io.netty.channel.MultiThreadIoEventLoopGroup;
@@ -24,10 +26,16 @@ import pro.ra_tech.ra_vpn.server.client.ClientManager;
 import pro.ra_tech.ra_vpn.server.client.impl.HashMapClientManager;
 import pro.ra_tech.ra_vpn.server.event.ClientChecker;
 import pro.ra_tech.ra_vpn.server.exceptions.ServerStartException;
+import reactor.core.publisher.Mono;
+import reactor.netty.DisposableServer;
+import reactor.netty.http.server.HttpServer;
 
 import java.net.InetAddress;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+
+import static io.netty.handler.codec.http.HttpHeaderNames.CONTENT_TYPE;
+import static io.netty.handler.codec.http.HttpHeaderValues.TEXT_PLAIN;
 
 @Slf4j
 @Getter(AccessLevel.PROTECTED)
@@ -43,9 +51,11 @@ public abstract class BaseServer implements Server {
     private final EncryptorType encryptorType;
     @Nullable
     private final String encryptorKeyFilePath;
-
     @Getter
     private ClientManager clientManager;
+    private final boolean enableMetrics;
+    private final String prometheusHost;
+    private final int prometheusPort;
 
     @RequiredArgsConstructor
     protected enum ServerType {
@@ -69,6 +79,43 @@ public abstract class BaseServer implements Server {
     protected abstract Channel findChannel(IpHeader header);
     protected abstract ServerType getType();
 
+    protected PrometheusMeterRegistry buildMeterRegistry() {
+        val registry = new PrometheusMeterRegistry(PrometheusConfig.DEFAULT);
+        val type = getType().toString().toLowerCase();
+
+        registry.config().commonTags(
+                "app", "ra-vpn-server",
+                "proto", type
+        );
+
+        return registry;
+    }
+
+    @Nullable
+    protected DisposableServer startAdminServer(PrometheusMeterRegistry registry) {
+        if (!enableMetrics) {
+            log.info("Metrics endpoint not enabled, skipping");
+
+            return null;
+        }
+
+        log.info("Starting admin HTTP server on {}:{}", prometheusHost, prometheusPort);
+        val server = HttpServer.create()
+                .host(prometheusHost)
+                .port(prometheusPort)
+                .route(
+                        router -> router.get(
+                                "/metrics/prometheus",
+                                (_, res) -> res.header(CONTENT_TYPE, TEXT_PLAIN)
+                                        .sendString(Mono.just(registry.scrape()))
+                        )
+                )
+                .bindNow();
+        log.info("Admin HTTP server started");
+
+        return server;
+    }
+
     @Override
     public void start() {
         val factory = new AutoScalingEventExecutorChooserFactory(
@@ -84,6 +131,8 @@ public abstract class BaseServer implements Server {
         );
 
         val masterGroup = new MultiThreadIoEventLoopGroup(MAX_THREADS, null, factory, NioIoHandler.newFactory());
+        val meterRegistry = buildMeterRegistry();
+        val adminServer = startAdminServer(meterRegistry);
 
         try (
                 val checkerExecutor = Executors.newSingleThreadScheduledExecutor();
@@ -93,13 +142,15 @@ public abstract class BaseServer implements Server {
             val serverVirtualIp = InetAddress.ofLiteral(subnet.getInfo().getLowAddress());
 
             tun.setVirtualIp(serverVirtualIp, serverVirtualIp);
-            clientManager = new HashMapClientManager(subnet);
+            clientManager = new HashMapClientManager(subnet, meterRegistry);
+
             val serverCtx = new ServerContext(
                     tun,
                     clientManager,
                     this::buildEncryptor,
                     serverVirtualIp,
-                    subnet.getInfo()
+                    subnet.getInfo(),
+                    meterRegistry
             );
 
             log.info("Setting server virtual ip to {}", serverVirtualIp);
@@ -126,6 +177,9 @@ public abstract class BaseServer implements Server {
             throw new ServerStartException("Error configuring UDP VPN server:", ex);
         } finally {
             masterGroup.shutdownGracefully();
+            if (adminServer != null) {
+                adminServer.disposeNow();
+            }
         }
     }
 }

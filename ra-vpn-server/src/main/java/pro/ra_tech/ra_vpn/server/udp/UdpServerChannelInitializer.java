@@ -12,7 +12,6 @@ public class UdpServerChannelInitializer extends ChannelInitializer<DatagramChan
     @Override
     protected void initChannel(DatagramChannel ch) {
         ch.pipeline().addLast(new UdpInChannelHandler(ctx));
-        ch.pipeline().addLast(new UdpOutChannelHandler(ctx.encryptorSupplier().get()));
-//        ch.pipeline().addLast(new ServerEventChannelHandler(ctx.encryptorSupplier().get()));
+        ch.pipeline().addLast(new UdpOutChannelHandler(ctx));
     }
 }
