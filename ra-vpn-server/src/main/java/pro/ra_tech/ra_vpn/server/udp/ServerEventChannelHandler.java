@@ -21,5 +21,6 @@ public class ServerEventChannelHandler extends SimpleChannelInboundHandler<Serve
             encryptor.encrypt(msg.packet()),
             msg.client().realAddress()
         ));
+        msg.packet().getPayload().release();
     }
 }

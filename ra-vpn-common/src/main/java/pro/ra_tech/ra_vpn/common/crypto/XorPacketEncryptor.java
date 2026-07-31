@@ -15,16 +15,17 @@ public class XorPacketEncryptor extends BaseEncryptor {
         val dst = getBuffer();
         System.arraycopy(SIGNATURE, 0, dst, 0, SIGNATURE.length);
 
-        val src = packet.getPayload().toBytes();
+        val src = packet.getPayload().toByteBuf();
         dst[VERSION_OFFSET] = XOR_KEY;
         dst[VERSION_OFFSET + 1] = (byte) (1 ^ XOR_KEY);
         dst[TYPE_OFFSET] = (byte) (packet.getType().getCode() ^ XOR_KEY);
 
-        for (int i = PAYLOAD_OFFSET, j = 0; j < src.length; ++i, ++j) {
-            dst[i] = (byte) (src[j] ^ XOR_KEY);
+        val srcLength = src.readableBytes();
+        for (int i = PAYLOAD_OFFSET; src.readableBytes() > 0; ++i) {
+            dst[i] = (byte) (src.readByte() ^ XOR_KEY);
         }
 
-        return Unpooled.wrappedBuffer(dst, 0, PAYLOAD_OFFSET + src.length);
+        return Unpooled.wrappedBuffer(dst, 0, PAYLOAD_OFFSET + srcLength);
     }
 
     @Override

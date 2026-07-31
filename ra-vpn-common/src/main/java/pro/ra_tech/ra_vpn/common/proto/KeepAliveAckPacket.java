@@ -2,6 +2,8 @@ package pro.ra_tech.ra_vpn.common.proto;
 
 import lombok.RequiredArgsConstructor;
 import pro.ra_tech.ra_vpn.common.proto.payload.ConnectPayload;
+import pro.ra_tech.ra_vpn.common.proto.payload.VpnPacketPayload;
+
 import java.net.InetAddress;
 
 @RequiredArgsConstructor

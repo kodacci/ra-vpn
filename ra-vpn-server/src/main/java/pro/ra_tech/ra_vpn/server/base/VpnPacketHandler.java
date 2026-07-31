@@ -94,7 +94,7 @@ public class VpnPacketHandler {
                 }
             }
 
-            serverContext.tun().write(Unpooled.wrappedBuffer(packet.getPayload().toBytes()).nioBuffer());
+            serverContext.tun().write(packet.getPayload().toByteBuf().nioBuffer());
         } catch (Exception ex) {
             log.error("Error writing to tun device", ex);
         }
@@ -119,27 +119,32 @@ public class VpnPacketHandler {
             Consumer<VpnPacket> responseHandler,
             BiConsumer<VpnPacket, Client> internalPacketHandler
     ) {
-        rxPacketCounter.increment();
+        try {
+            rxPacketCounter.increment();
 
-        val clientHost = sender.getHostString();
-        val clientPort = sender.getPort();
+            val clientHost = sender.getHostString();
+            val clientPort = sender.getPort();
 
-        switch (packet.getType()) {
-            case CONNECT:
-                onClientConnect(responseHandler, (ConnectPacket) packet, sender, channel);
-                return;
-            case KEEP_ALIVE_ACK:
-                onClientKeepAliveAck((KeepAliveAckPacket) packet);
-                return;
-            case DISCONNECT:
-                log.info("Client {}:{} disconnected", clientHost, clientPort);
-                onDisconnect((DisconnectPacket) packet);
-                return;
-            case DATA_TRANSFER:
-                onDataTransfer(packet, internalPacketHandler);
-                return;
-            default:
-                log.warn("Unexpected packet from {}:{}", clientHost, clientPort);
+            switch (packet.getType()) {
+                case CONNECT:
+                    onClientConnect(responseHandler, (ConnectPacket) packet, sender, channel);
+                    return;
+                case KEEP_ALIVE_ACK:
+                    onClientKeepAliveAck((KeepAliveAckPacket) packet);
+                    return;
+                case DISCONNECT:
+                    log.info("Client {}:{} disconnected", clientHost, clientPort);
+                    onDisconnect((DisconnectPacket) packet);
+                    return;
+                case DATA_TRANSFER:
+                    onDataTransfer(packet, internalPacketHandler);
+                    return;
+                default:
+                    log.warn("Unexpected packet from {}:{}", clientHost, clientPort);
+            }
+        } finally {
+            packet.getPayload().release();
         }
+
     }
 }

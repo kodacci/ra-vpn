@@ -35,5 +35,6 @@ public class UdpOutChannelHandler extends ChannelInboundHandlerAdapter {
                 encryptor.encrypt(packet),
                 server
         ));
+        packet.getPayload().release();
     }
 }

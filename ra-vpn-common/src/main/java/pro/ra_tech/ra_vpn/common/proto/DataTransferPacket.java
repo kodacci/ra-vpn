@@ -1,5 +1,7 @@
 package pro.ra_tech.ra_vpn.common.proto;
 
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
 import lombok.RequiredArgsConstructor;
 import pro.ra_tech.ra_vpn.common.proto.payload.DataTransferPayload;
 
@@ -14,6 +16,10 @@ public class DataTransferPacket implements VpnPacket {
     }
 
     public DataTransferPacket(byte[] data, InetAddress src, InetAddress dst) {
+        payload = new DataTransferPayload(Unpooled.wrappedBuffer(data), src, dst);
+    }
+
+    public DataTransferPacket(ByteBuf data, InetAddress src, InetAddress dst) {
         payload = new DataTransferPayload(data, src, dst);
     }
 

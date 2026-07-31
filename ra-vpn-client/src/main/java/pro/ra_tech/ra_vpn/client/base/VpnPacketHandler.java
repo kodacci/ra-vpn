@@ -87,6 +87,8 @@ public class VpnPacketHandler {
             }
         } catch (Exception ex) {
             log.error("Error handling packet from {}:", sender, ex);
+        } finally {
+            packet.getPayload().release();
         }
     }
 }

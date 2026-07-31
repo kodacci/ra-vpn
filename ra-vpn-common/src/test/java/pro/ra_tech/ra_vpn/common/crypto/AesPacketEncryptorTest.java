@@ -75,5 +75,6 @@ class AesPacketEncryptorTest {
         val result = encryptor.decrypt(data.array(), data.readableBytes());
 
         Assertions.assertArrayEquals(packet.getPayload().toBytes(), result.getPayload().toBytes());
+        Assertions.assertEquals(packet.getPayload(), result.getPayload());
     }
 }

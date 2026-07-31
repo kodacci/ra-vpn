@@ -1,28 +1,44 @@
 package pro.ra_tech.ra_vpn.common.ip;
 
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.PooledByteBufAllocator;
+import lombok.val;
+
 import java.net.InetAddress;
 import java.net.UnknownHostException;
-import java.util.Arrays;
 
 public record Ip4Address(
-        byte[] address
+        ByteBuf address
 ) {
     public static Ip4Address of(byte[] raw, int offset) {
-        return new Ip4Address(Arrays.copyOfRange(raw, offset, offset + 4));
+        val buf = PooledByteBufAllocator.DEFAULT.heapBuffer(4, 4);
+        buf.writeBytes(raw, offset, 4);
+
+        return new Ip4Address(buf);
+    }
+
+    public static Ip4Address of(ByteBuf raw) {
+        val buf = PooledByteBufAllocator.DEFAULT.heapBuffer(4, 4);
+        buf.writeBytes(raw, 4);
+
+        return new Ip4Address(buf);
     }
 
     public InetAddress toInetAddress() throws UnknownHostException {
-        return InetAddress.getByAddress(address);
+        val bytes = new byte[4];
+        address.readBytes(bytes);
+        address.resetReaderIndex();
+        return InetAddress.getByAddress(bytes);
     }
 
     @Override
     public String toString() {
-        return (address[0] & 0xff) + "." + (address[1] & 0xff) + "." + (address[2] & 0xff) + "." + (address[3] & 0xff);
+        return (address.getByte(0) & 0xff) + "." + (address.getByte(1) & 0xff) + "." + (address.getByte(2) & 0xff) + "." + (address.getByte(2) & 0xff);
     }
 
     @Override
     public int hashCode() {
-        return Arrays.hashCode(address);
+        return address.hashCode();
     }
 
     @Override
@@ -31,10 +47,14 @@ public record Ip4Address(
             return false;
         }
 
-        if (other instanceof Ip4Address(byte[] right)) {
-            return Arrays.equals(address, right);
+        if (other instanceof Ip4Address(ByteBuf right)) {
+            return address.equals(right);
         }
 
         return false;
+    }
+
+    public void release() {
+        address.release();
     }
 }

@@ -2,6 +2,7 @@ package pro.ra_tech.ra_vpn.common.proto;
 
 import lombok.RequiredArgsConstructor;
 import pro.ra_tech.ra_vpn.common.proto.payload.ConnectAckPayload;
+import pro.ra_tech.ra_vpn.common.proto.payload.VpnPacketPayload;
 
 @RequiredArgsConstructor
 public class ConnectAckPacket implements VpnPacket {

@@ -17,6 +17,7 @@ public class VpnPacketEncoder extends MessageToByteEncoder<VpnPacket> {
     @Override
     protected void encode(ChannelHandlerContext channelHandlerContext, VpnPacket packet, ByteBuf byteBuf) {
         val buff = encryptor.encrypt(packet);
+        packet.getPayload().release();
         byteBuf.writeBytes(buff);
     }
 }

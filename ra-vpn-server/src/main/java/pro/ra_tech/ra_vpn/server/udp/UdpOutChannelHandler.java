@@ -35,6 +35,7 @@ public class UdpOutChannelHandler extends ChannelInboundHandlerAdapter {
                 data,
                 serverEvent.client().realAddress()
         ));
+        serverEvent.packet().getPayload().release();
         txPacketsCounter.increment();
         txBytesCounter.increment(txSize);
     }

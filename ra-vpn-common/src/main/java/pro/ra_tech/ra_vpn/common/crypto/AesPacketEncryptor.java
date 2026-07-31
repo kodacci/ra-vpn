@@ -18,6 +18,7 @@ import java.util.Base64;
 
 import static pro.ra_tech.ra_vpn.common.Constants.AES_BITS;
 import static pro.ra_tech.ra_vpn.common.Constants.IV_SIZE;
+import static pro.ra_tech.ra_vpn.common.Constants.MAX_PACKET_SIZE;
 import static pro.ra_tech.ra_vpn.common.Constants.SIGNATURE;
 
 @Slf4j
@@ -32,6 +33,8 @@ public class AesPacketEncryptor extends BaseEncryptor {
 
     private final SecretKey key;
     private final Cipher cipher;
+
+    private final byte[] tmpBuffer = new byte[MAX_PACKET_SIZE];
 
     public AesPacketEncryptor(byte[] base64Key) {
         try {
@@ -59,8 +62,16 @@ public class AesPacketEncryptor extends BaseEncryptor {
 
             cipher.init(Cipher.ENCRYPT_MODE, key, new GCMParameterSpec(AES_BITS, iv));
 
-            val src = packet.getPayload().toBytes();
-            val size = cipher.doFinal(src, 0, src.length, buffer, IV_OFFSET + iv.length);
+            val src = packet.getPayload().toByteBuf();
+            var size = 0;
+            // Has internal heap array or direct buffer
+            if (src.hasArray()) {
+                size = cipher.doFinal(src.array(), src.arrayOffset(), src.readableBytes(), buffer, IV_OFFSET + iv.length);
+            } else {
+                val srcLength = src.readableBytes();
+                src.readBytes(tmpBuffer, 0, src.readableBytes());
+                size = cipher.doFinal(tmpBuffer, 0, srcLength, buffer, IV_OFFSET + iv.length);
+            }
 
             return Unpooled.wrappedBuffer(buffer, 0, PAYLOAD_OFFSET + size + iv.length);
         } catch(Exception ex) {

@@ -2,6 +2,8 @@ package pro.ra_tech.ra_vpn.common.tun;
 
 import info.skyblond.jna.wintun.WintunAdapter;
 import info.skyblond.jna.wintun.WintunSession;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
 import lombok.Getter;
 import lombok.val;
 import pro.ra_tech.ra_vpn.common.exceptions.WintunIOException;
@@ -69,6 +71,11 @@ public class WinVpnTunDevice implements VpnTunDevice {
         } catch (Exception ex) {
             throw new WintunIOException("Error reading packet from wintun " + getName(), ex);
         }
+    }
+
+    @Override
+    public ByteBuf readBuf() {
+        return Unpooled.wrappedBuffer(read());
     }
 
     @Override

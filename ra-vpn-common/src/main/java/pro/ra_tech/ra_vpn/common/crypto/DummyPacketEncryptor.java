@@ -17,10 +17,11 @@ public class DummyPacketEncryptor extends BaseEncryptor {
         dst[VERSION_OFFSET + 1] = 0;
         dst[TYPE_OFFSET] = packet.getType().getCode();
 
-        val bytes = packet.getPayload().toBytes();
-        System.arraycopy(bytes, 0, dst, PAYLOAD_OFFSET, bytes.length);
+        val bytes = packet.getPayload().toByteBuf();
+        val srcLength = bytes.readableBytes();
+        bytes.readBytes(dst, 0, srcLength);
 
-        return Unpooled.wrappedBuffer(dst, 0, PAYLOAD_OFFSET + bytes.length);
+        return Unpooled.wrappedBuffer(dst, 0, PAYLOAD_OFFSET + srcLength);
     }
 
     @Override

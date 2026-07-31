@@ -27,26 +27,44 @@ public abstract class BaseTunReader implements TunReader {
                 return;
             }
 
-            val rawPacket = tun.read();
-            if (rawPacket.length == 0) {
+//            val rawPacket = tun.read();
+//            if (rawPacket.length == 0) {
+//                return;
+//            }
+//            if (rawPacket.length > MAX_VPN_PACKET_SIZE) {
+//                log.warn("Too big packet size from internet: {}, dropping", rawPacket.length);
+//                return;
+//            }
+//
+//            val header = parser.parse(rawPacket);
+
+            val rawPacket = tun.readBuf();
+            if (rawPacket.readableBytes() == 0) {
                 return;
             }
-            if (rawPacket.length > MAX_VPN_PACKET_SIZE) {
-                log.warn("Too big packet size from internet: {}, dropping", rawPacket.length);
+
+            if (rawPacket.readableBytes() > MAX_VPN_PACKET_SIZE) {
+                log.warn("Too big packet size from internet: {}, dropping", rawPacket.readableBytes());
                 return;
             }
 
             val header = parser.parse(rawPacket);
-            val channel = channelSupplier.get(header);
-            if (channel == null) {
-                return;
+            rawPacket.resetReaderIndex();
+            try {
+                val channel = channelSupplier.get(header);
+                if (channel == null) {
+                    return;
+                }
+
+                sendPacket(channel, new DataTransferPacket(
+                        rawPacket,
+                        header.srcAddress().toInetAddress(),
+                        header.dstAddress().toInetAddress()
+                ));
+            } finally {
+                header.release();
             }
 
-            sendPacket(channel, new DataTransferPacket(
-                    rawPacket,
-                    header.srcAddress().toInetAddress(),
-                    header.dstAddress().toInetAddress()
-            ));
         } catch (IOException ex) {
             log.error("Error reading from tun device", ex);
             Thread.sleep(1000);

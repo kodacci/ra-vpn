@@ -1,6 +1,8 @@
 package pro.ra_tech.ra_vpn.common.tun;
 
 import io.github.isotes.net.tun.io.TunDevice;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -60,13 +62,24 @@ public class UnixVpnTunDevice implements VpnTunDevice {
         return tun.getName();
     }
 
-    @Override
-    public byte[] read() throws IOException {
+    private void checkReady() {
         if (tun == null) {
             throw new IllegalStateException("Tun device not initialized");
         }
+    }
+
+    @Override
+    public byte[] read() throws IOException {
+        checkReady();
 
         return tun.readIPv4Packet().bytes();
+    }
+
+    @Override
+    public ByteBuf readBuf() throws IOException {
+        checkReady();
+
+        return Unpooled.wrappedBuffer(tun.readIPv4Packet().packet);
     }
 
     @Override
