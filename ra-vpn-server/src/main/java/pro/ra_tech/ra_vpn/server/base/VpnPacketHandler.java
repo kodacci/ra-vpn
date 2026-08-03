@@ -1,7 +1,6 @@
 package pro.ra_tech.ra_vpn.server.base;
 
 import io.micrometer.core.instrument.Counter;
-import io.netty.buffer.Unpooled;
 import io.netty.channel.Channel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

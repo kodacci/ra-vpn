@@ -27,17 +27,6 @@ public abstract class BaseTunReader implements TunReader {
                 return;
             }
 
-//            val rawPacket = tun.read();
-//            if (rawPacket.length == 0) {
-//                return;
-//            }
-//            if (rawPacket.length > MAX_VPN_PACKET_SIZE) {
-//                log.warn("Too big packet size from internet: {}, dropping", rawPacket.length);
-//                return;
-//            }
-//
-//            val header = parser.parse(rawPacket);
-
             val rawPacket = tun.readBuf();
             if (rawPacket.readableBytes() == 0) {
                 return;

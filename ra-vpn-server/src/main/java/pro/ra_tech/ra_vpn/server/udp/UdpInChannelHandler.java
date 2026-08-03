@@ -42,6 +42,7 @@ public class UdpInChannelHandler extends SimpleChannelInboundHandler<DatagramPac
         val data = encryptor.encrypt(packet);
         val txBytes = data.readableBytes();
         ctx.writeAndFlush(datagramMapper.apply(data));
+        packet.getPayload().release();
         txBytesCounter.increment(txBytes);
     }
 

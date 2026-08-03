@@ -30,7 +30,10 @@ public class UdpInChannelHandler extends SimpleChannelInboundHandler<DatagramPac
             handler.handle(
                     packet,
                     msg.sender(),
-                    res -> ctx.writeAndFlush(new DatagramPacket(encryptor.encrypt(res), server))
+                    res -> {
+                        ctx.writeAndFlush(new DatagramPacket(encryptor.encrypt(res), server));
+                        res.getPayload().release();
+                    }
             );
         } catch (Exception ex) {
             log.error("Error handling packet from {}:", msg.sender(), ex);
