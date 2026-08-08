@@ -18,10 +18,11 @@ public record DataTransferPayload (
     private static final IpHeaderParser parser = new IpHeaderParser();
 
     public static DataTransferPayload fromBytes(byte[] bytes, int offset, int length) {
-        val payload = new byte[length];
-        System.arraycopy(bytes, offset, payload, 0, length);
-        val header = parser.parse(payload);
         try {
+            val payload = new byte[length];
+            System.arraycopy(bytes, offset, payload, 0, length);
+            val header = parser.parse(payload);
+
             return new DataTransferPayload(
                     Unpooled.wrappedBuffer(payload),
                     header.srcAddress().toInetAddress(),
@@ -29,8 +30,6 @@ public record DataTransferPayload (
             );
         } catch (UnknownHostException ex) {
             throw new IllegalArgumentException("Bad DATA_TRANSFER payload", ex);
-        } finally {
-            header.release();
         }
     }
 

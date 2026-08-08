@@ -39,20 +39,17 @@ public abstract class BaseTunReader implements TunReader {
 
             val header = parser.parse(rawPacket);
             rawPacket.resetReaderIndex();
-            try {
-                val channel = channelSupplier.get(header);
-                if (channel == null) {
-                    return;
-                }
 
-                sendPacket(channel, new DataTransferPacket(
-                        rawPacket,
-                        header.srcAddress().toInetAddress(),
-                        header.dstAddress().toInetAddress()
-                ));
-            } finally {
-                header.release();
+            val channel = channelSupplier.get(header);
+            if (channel == null) {
+                return;
             }
+
+            sendPacket(channel, new DataTransferPacket(
+                    rawPacket,
+                    header.srcAddress().toInetAddress(),
+                    header.dstAddress().toInetAddress()
+            ));
 
         } catch (IOException ex) {
             log.error("Error reading from tun device", ex);

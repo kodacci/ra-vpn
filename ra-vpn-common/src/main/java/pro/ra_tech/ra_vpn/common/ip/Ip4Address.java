@@ -1,60 +1,48 @@
 package pro.ra_tech.ra_vpn.common.ip;
 
 import io.netty.buffer.ByteBuf;
-import io.netty.buffer.PooledByteBufAllocator;
 import lombok.val;
 
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 
 public record Ip4Address(
-        ByteBuf address
+        int address
 ) {
     public static Ip4Address of(byte[] raw, int offset) {
-        val buf = PooledByteBufAllocator.DEFAULT.heapBuffer(4, 4);
-        buf.writeBytes(raw, offset, 4);
+        int address = raw[offset] & 0xFF;
 
-        return new Ip4Address(buf);
+        for (int i = 1; i < 4; ++i) {
+            address <<= 8;
+            address |= raw[offset + i] & 0xFF;
+        }
+
+        return new Ip4Address(address);
     }
 
     public static Ip4Address of(ByteBuf raw) {
-        val buf = PooledByteBufAllocator.DEFAULT.heapBuffer(4, 4);
-        buf.writeBytes(raw, 4);
+        int address = raw.readByte() & 0xFF;
 
-        return new Ip4Address(buf);
+        for (int i = 1; i < 4; ++i) {
+            address <<= 8;
+            address |= raw.readByte() & 0xFF;
+        }
+
+        return new Ip4Address(address);
     }
 
     public InetAddress toInetAddress() throws UnknownHostException {
         val bytes = new byte[4];
-        address.readBytes(bytes);
-        address.resetReaderIndex();
+        bytes[0] = (byte) (address >> 24 & 0xFF);
+        bytes[1] = (byte) (address >> 16 & 0xFF);
+        bytes[2] = (byte) (address >> 8  & 0xFF);
+        bytes[3] = (byte) (address & 0xFF);
+
         return InetAddress.getByAddress(bytes);
     }
 
     @Override
     public String toString() {
-        return (address.getByte(0) & 0xff) + "." + (address.getByte(1) & 0xff) + "." + (address.getByte(2) & 0xff) + "." + (address.getByte(2) & 0xff);
-    }
-
-    @Override
-    public int hashCode() {
-        return address.hashCode();
-    }
-
-    @Override
-    public boolean equals(Object other) {
-        if (other == null) {
-            return false;
-        }
-
-        if (other instanceof Ip4Address(ByteBuf right)) {
-            return address.equals(right);
-        }
-
-        return false;
-    }
-
-    public void release() {
-        address.release();
+        return (address >> 24 & 0xFF) + "." + (address >> 16 & 0xFF) + "." + (address >> 8 & 0xFF) + "." + (address & 0xFF);
     }
 }
