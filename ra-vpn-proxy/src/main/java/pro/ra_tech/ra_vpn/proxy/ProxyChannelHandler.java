@@ -68,6 +68,8 @@ public class ProxyChannelHandler extends SimpleChannelInboundHandler<DatagramPac
         } else {
             routeToServer(ctx, packet, sender, raw);
         }
+
+        packet.getPayload().release();
     }
 
     private void routeToServer(ChannelHandlerContext ctx, VpnPacket packet, InetSocketAddress sender, byte[] raw) {
